@@ -1,0 +1,28 @@
+{
+	"name": "Dynamic Crosshairs",
+	"description": "Crosshair loader with a visual library for PAYDAY 2.",
+	"author": "spqrequa",
+	"version": "1.4.0",
+	"blt_version": 2,
+	"hooks": [
+		{
+			"hook_id": "lib/managers/hudmanagerpd2",
+			"script_path": "lua/hudmanager.lua"
+		},
+		{
+			"hook_id": "lib/managers/menumanager",
+			"script_path": "lua/menu.lua"
+		}
+	],
+	"keybinds": [
+		{
+			"keybind_id": "custom_crosshairs_pd2_menu",
+			"name": "custom_crosshairs_pd2_key_title",
+			"description": "custom_crosshairs_pd2_key_desc",
+			"script_path": "lua/keybind.lua",
+			"run_in_menu": true,
+			"run_in_game": true,
+			"localized": true
+		}
+	]
+}

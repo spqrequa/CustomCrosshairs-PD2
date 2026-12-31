@@ -9,11 +9,11 @@
 1. Instala SuperBLT si todavía no lo tienes.
 2. Cierra PAYDAY 2.
 3. En Steam: clic derecho en PAYDAY 2 > Administrar > Ver archivos locales.
-4. Si tienes la versión anterior, borra la carpeta `mods/CustomCrosshairsPD2`
+4. Si tienes la versión anterior, borra la carpeta `mods/DynamicCrosshairsPD2`
    (tus ajustes se guardan en `mods/saves`, no en esa carpeta).
-5. Extrae el ZIP y copia la carpeta `CustomCrosshairsPD2` dentro de `mods`.
-6. Comprueba que existe `PAYDAY 2/mods/CustomCrosshairsPD2/mod.txt`
-   (sin una segunda carpeta `CustomCrosshairsPD2` en medio).
+5. Extrae el ZIP y copia la carpeta `DynamicCrosshairsPD2` dentro de `mods`.
+6. Comprueba que existe `PAYDAY 2/mods/DynamicCrosshairsPD2/mod.txt`
+   (sin una segunda carpeta `DynamicCrosshairsPD2` en medio).
 
 No cambies el nombre de la carpeta. No se reemplaza ningún archivo del juego.
 
@@ -21,9 +21,9 @@ No cambies el nombre de la carpeta. No se reemplaza ningún archivo del juego.
 - **F9** abre y cierra la biblioteca (se puede cambiar en Opciones > Mod Keybinds).
   También hay un botón en Opciones > Mod Options > Dynamic Crosshairs.
 - Clic en una mira para elegirla. Se cierra con F9, Esc o el botón Cerrar.
-- La biblioteca tiene 229 miras de imagen (30 a 229: Kenney Crosshair Pack) y la clásica de líneas,
+- La biblioteca tiene 229 miras de imagen y la clásica de líneas,
   en 8 páginas (botones Anterior y Siguiente).
-- **Color y RGB** afectan a la clásica y a las de Kenney; **Grosor** solo a la clásica. **Tamaño** también escala
+- **Color y RGB** afectan a la clásica y a las de la segunda pagina en adelante; **Grosor** solo a la clásica. **Tamaño** también escala
   las imágenes (8 = 256 px al 50 %, las pequeñas al 100 %).
 
 La mira solo se ve con un arma en las manos y sin apuntar. Se oculta al cambiar de arma,
@@ -43,6 +43,3 @@ píxeles), que es la que carga el juego.
 
 Si algo falla, revisa el archivo más reciente de `PAYDAY 2/mods/logs/`
 y busca `Dynamic Crosshairs`.
-
-## Estado
-**Todavía no se ha probado dentro del juego.** VR no está soportado ni probado.

@@ -43,3 +43,8 @@ píxeles), que es la que carga el juego.
 
 Si algo falla, revisa el archivo más reciente de `PAYDAY 2/mods/logs/`
 y busca `Dynamic Crosshairs`.
+
+## Imágenes
+
+Haz click en el link para ver la galería de imágenes. [```GALERÍA DE IMÁGENES```](https://github.com/spqrequa/CustomCrosshairs-PD2/images)
+

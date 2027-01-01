@@ -1,45 +1,68 @@
 # Dynamic Crosshairs
 
+Un cargador de miras para PAYDAY 2 con una biblioteca visual para elegir la que quieras.
+
 - **Autor:** spqrequa
 - **Versión:** 1.4.0
-- **Descripción:** Cargador de miras con biblioteca visual para PAYDAY 2.
-- **Requisitos:** PAYDAY 2 (Steam) y SuperBLT
+- **Necesitas:** PAYDAY 2 en Steam y SuperBLT
+
+## Qué es esto
+
+Basicamente, una biblioteca de miras. Abres con F9, ves las 229 miras de imagen
+más la clásica de líneas, haces clic en la que te guste y ya está. La mira solo
+sale cuando llevas un arma en las manos y no estás apuntando. Si cambias de arma,
+haces melee, lanzas algo, interactuas, despliegas equipo o vas sin máscara, se
+oculta sola. Así no molesta.
 
 ## Instalación
-1. Instala SuperBLT si todavía no lo tienes.
+
+1. Instala SuperBLT si no lo tienes ya.
 2. Cierra PAYDAY 2.
 3. En Steam: clic derecho en PAYDAY 2 > Administrar > Ver archivos locales.
-4. Si tienes la versión anterior, borra la carpeta `mods/DynamicCrosshairsPD2`
-   (tus ajustes se guardan en `mods/saves`, no en esa carpeta).
-5. Extrae el ZIP y copia la carpeta `DynamicCrosshairsPD2` dentro de `mods`.
+4. Si tenías una versión anterior, borra la carpeta `mods/DynamicCrosshairsPD2`.
+   Tranquilo, tus ajustes están en `mods/saves`, no se pierden.
+5. Descomprime el ZIP y copia la carpeta `DynamicCrosshairsPD2` dentro de `mods`.
 6. Comprueba que existe `PAYDAY 2/mods/DynamicCrosshairsPD2/mod.txt`
-   (sin una segunda carpeta `DynamicCrosshairsPD2` en medio).
+   (sin otra carpeta `DynamicCrosshairsPD2` dentro, que es un error típico).
 
-No cambies el nombre de la carpeta. No se reemplaza ningún archivo del juego.
+No hay que renombrar nada y no se toca ningún archivo del juego.
 
-## Uso
-- **F9** abre y cierra la biblioteca (se puede cambiar en Opciones > Mod Keybinds).
-  También hay un botón en Opciones > Mod Options > Dynamic Crosshairs.
+## Cómo se usa
+
+- **F9** abre y cierra la biblioteca. Se puede cambiar en Opciones > Mod Keybinds.
+- También hay un botón en Opciones > Mod Options > Dynamic Crosshairs.
 - Clic en una mira para elegirla. Se cierra con F9, Esc o el botón Cerrar.
-- La biblioteca tiene 229 miras de imagen y la clásica de líneas,
-  en 8 páginas (botones Anterior y Siguiente).
-- **Color y RGB** afectan a la clásica y a las de la segunda pagina en adelante; **Grosor** solo a la clásica. **Tamaño** también escala
-  las imágenes (8 = 256 px al 50 %, las pequeñas al 100 %).
-
-La mira solo se ve con un arma en las manos y sin apuntar. Se oculta al cambiar de arma,
-golpear cuerpo a cuerpo, lanzar, interactuar o desplegar equipo, y sin máscara.
+- Hay 8 páginas, con botones Anterior y Siguiente.
+- **Color y RGB** afectan a la clásica y a las imágenes desde la página 2 en adelante.
+- **Grosor** solo afecta a la clásica.
+- **Tamaño** escala también las imágenes (8 = 256 px al 50 %, las pequeñas al 100 %).
 
 Los ajustes se guardan en `mods/saves/custom_crosshairs_pd2.json`.
 
-`assets/` contiene tus PNG originales y su copia `.texture` (DDS sin comprimir, mismos
-píxeles), que es la que carga el juego.
+## De dónde salen las miras
 
-## Lista de pruebas
-1. F9 abre y cierra la biblioteca, en el menú principal y en partida.
-2. Se ven las 229 miras con su transparencia.
-3. Elegir una mira la cambia en partida y sigue elegida al reiniciar.
-4. La mira desaparece al apuntar y al cambiar o guardar el arma.
-5. Desactivar y activar la mira funciona.
+La gran mayoría de las miras de imagen son del pack gratuito de Kenney:
+https://kenney.nl/assets/crosshair-pack
 
-Si algo falla, revisa el archivo más reciente de `PAYDAY 2/mods/logs/`
-y busca `Dynamic Crosshairs`.
+Gracias a Kenney por publicarlo. Las primeras 29 imágenes son mías y conservan su
+color original; el resto se tiñen con el color que elijas.
+
+## Cómo está organizado
+
+- `lua/core.lua` -> datos y ajustes compartidos
+- `lua/hudmanager.lua` -> dibuja la mira y decide cuándo se ve
+- `lua/library.lua` -> la biblioteca clicable
+- `lua/menu.lua` -> menú de Opciones
+- `lua/keybind.lua` -> la tecla F9
+- `assets/` -> PNG originales y su `.texture` (DDS sin comprimir)
+- `loc/` -> textos en inglés y español
+- `menu/options.json` -> definición del menú
+
+## Si algo falla
+
+Mira el archivo más reciente de `PAYDAY 2/mods/logs/` y busca `Dynamic Crosshairs`.
+Ahí suele estar el error.
+
+## Notas
+
+Este mod lo hice yo. Si algo no funciona, avísame y lo miro.

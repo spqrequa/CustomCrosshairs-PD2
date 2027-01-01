@@ -1,184 +1,165 @@
--- Dynamic Crosshairs by spqrequa.
--- Draws the crosshair on the game HUD and decides when it is visible.
+-- hudmanager.lua
 
 dofile(ModPath .. "lua/core.lua")
 
 local PANEL_NAME = "custom_crosshairs_pd2"
+local GAP = 4
 
-local GAP = 4 -- empty space between the center and each line
-
--- Player states in which the player can fight.
 local VISIBLE_STATES = {
-	standard = true,
-	carry = true,
-	bipod = true,
-	player_turret = true,
-	tased = true,
-	bleed_out = true
+    standard = true,
+    carry = true,
+    bipod = true,
+    player_turret = true,
+    tased = true,
+    bleed_out = true
 }
 
 local function should_show()
-	if not CustomCrosshairs.settings.enabled then
-		return false
-	end
+    if not CustomCrosshairs.settings.enabled then
+        return false
+    end
 
-	local player_manager = managers.player
+    local pm = managers.player
+    if not pm or not VISIBLE_STATES[pm:current_state()] then
+        return false
+    end
 
-	if not player_manager or not VISIBLE_STATES[player_manager:current_state()] then
-		return false
-	end
+    local unit = pm:player_unit()
+    if not alive(unit) then
+        return false
+    end
 
-	local unit = player_manager:player_unit()
+    if not alive(unit:inventory():equipped_unit()) then
+        return false
+    end
 
-	if not alive(unit) then
-		return false
-	end
+    local st = unit:movement():current_state()
+    if not st then
+        return false
+    end
 
-	-- A weapon must be equipped.
-	if not alive(unit:inventory():equipped_unit()) then
-		return false
-	end
+    if st.in_steelsight and st:in_steelsight() then
+        return false
+    end
 
-	local state = unit:movement():current_state()
+    local d = st._state_data or {}
+    if (st._changing_weapon and st:_changing_weapon())
+        or (st._is_meleeing and st:_is_meleeing())
+        or (st._interacting and st:_interacting())
+        or (st._is_throwing_grenade and st:_is_throwing_grenade())
+        or d.throwing_projectile
+        or d.projectile_expire_t
+        or st._use_item_expire_t then
+        return false
+    end
 
-	if not state then
-		return false
-	end
-
-	-- Hide while aiming down sights.
-	if state.in_steelsight and state:in_steelsight() then
-		return false
-	end
-
-	-- Hide while the weapon is put away: switching, melee, throwing,
-	-- interacting or deploying equipment.
-	local data = state._state_data or {}
-
-	if (state._changing_weapon and state:_changing_weapon())
-		or (state._is_meleeing and state:_is_meleeing())
-		or (state._interacting and state:_interacting())
-		or (state._is_throwing_grenade and state:_is_throwing_grenade())
-		or data.throwing_projectile
-		or data.projectile_expire_t
-		or state._use_item_expire_t then
-		return false
-	end
-
-	return true
+    return true
 end
 
--- The selected image (Kenney ones are tinted). The size slider scales it (8 = default).
--- At the default, 256px images are drawn at half size and small ones at 1:1.
 local function create_image(parent, index)
-	local native = CustomCrosshairs:image_size(index)
-	local size = native * (native >= 128 and 0.5 or 1) * CustomCrosshairs.settings.size / 8
-	local panel = parent:panel({
-		name = PANEL_NAME,
-		w = size,
-		h = size,
-		layer = 0,
-		visible = false
-	})
+    local native = CustomCrosshairs:image_size(index)
+    local size = native * (native >= 128 and 0.5 or 1) * CustomCrosshairs.settings.size / 8
 
-	panel:bitmap({
-		texture = CustomCrosshairs:texture(index),
-		color = CustomCrosshairs:tint(index),
-		w = size,
-		h = size
-	})
+    local panel = parent:panel({
+        name = PANEL_NAME,
+        w = size,
+        h = size,
+        layer = 0,
+        visible = false
+    })
 
-	return panel
+    panel:bitmap({
+        texture = CustomCrosshairs:texture(index),
+        color = CustomCrosshairs:tint(index),
+        w = size,
+        h = size
+    })
+
+    return panel
 end
 
--- Draw the selected crosshair: an image, or the classic four lines.
 local function create_crosshair(parent)
-	local old = parent:child(PANEL_NAME)
+    local viejo = parent:child(PANEL_NAME)
+    if viejo then
+        parent:remove(viejo)
+    end
 
-	if old then
-		parent:remove(old)
-	end
+    if CustomCrosshairs.settings.crosshair > 0 then
+        return create_image(parent, CustomCrosshairs.settings.crosshair)
+    end
 
-	if CustomCrosshairs.settings.crosshair > 0 then
-		return create_image(parent, CustomCrosshairs.settings.crosshair)
-	end
+    local largo = CustomCrosshairs.settings.size
+    local grosor = CustomCrosshairs.settings.thickness
+    local color = Color(CustomCrosshairs:get_rgb())
 
-	local length = CustomCrosshairs.settings.size
-	local thickness = CustomCrosshairs.settings.thickness
-	local color = Color(CustomCrosshairs:get_rgb())
+    local size = (GAP + largo) * 2
+    local panel = parent:panel({
+        name = PANEL_NAME,
+        w = size,
+        h = size,
+        layer = 0,
+        visible = false
+    })
 
-	local size = (GAP + length) * 2
-	local panel = parent:panel({
-		name = PANEL_NAME,
-		w = size,
-		h = size,
-		layer = 0,
-		visible = false
-	})
-	local middle = size / 2
-	local offset = middle - thickness / 2
-	local lines = {
-		{ x = offset, y = 0, w = thickness, h = length }, -- top
-		{ x = offset, y = middle + GAP, w = thickness, h = length }, -- bottom
-		{ x = 0, y = offset, w = length, h = thickness }, -- left
-		{ x = middle + GAP, y = offset, w = length, h = thickness } -- right
-	}
+    local mid = size / 2
+    local off = mid - grosor / 2
 
-	for _, line in ipairs(lines) do
-		line.color = color
-		panel:rect(line)
-	end
+    local lineas = {
+        { x = off, y = 0, w = grosor, h = largo },
+        { x = off, y = mid + GAP, w = grosor, h = largo },
+        { x = 0, y = off, w = largo, h = grosor },
+        { x = mid + GAP, y = off, w = largo, h = grosor }
+    }
 
-	return panel
+    for _, l in ipairs(lineas) do
+        l.color = color
+        panel:rect(l)
+    end
+
+    return panel
 end
 
--- Cheap check: keeps the crosshair centered and shows or hides it.
 function CustomCrosshairs:refresh()
-	self:check_menu_state()
+    self:check_menu_state()
 
-	local panel = self.panel
+    local panel = self.panel
+    if not panel or not alive(panel) then
+        return
+    end
 
-	if not panel or not alive(panel) then
-		return
-	end
-
-	local parent = panel:parent()
-
-	panel:set_center(parent:w() / 2, parent:h() / 2)
-	panel:set_visible(should_show())
+    local parent = panel:parent()
+    panel:set_center(parent:w() / 2, parent:h() / 2)
+    panel:set_visible(should_show())
 end
 
--- Redraws the crosshair. Called only when the HUD is built or a setting changes.
 function CustomCrosshairs:rebuild()
-	-- There is no HUD in the main menu; the settings apply in the next heist.
-	if not self.parent or not alive(self.parent) then
-		return
-	end
+    if not self.parent or not alive(self.parent) then
+        return
+    end
 
-	-- If anything fails, write it to the log instead of crashing the game.
-	local ok, err = pcall(function()
-		self.panel = create_crosshair(self.parent)
-		self:refresh()
-	end)
+    local ok, err = pcall(function()
+        self.panel = create_crosshair(self.parent)
+        self:refresh()
+    end)
 
-	if not ok then
-		log("[Dynamic Crosshairs] Could not draw the crosshair: " .. tostring(err))
-	end
+    if not ok then
+        log("[Dynamic Crosshairs] Error al dibujar la mira: " .. tostring(err))
+    end
 end
 
--- Runs right after the game builds its in-game HUD.
 Hooks:PostHook(HUDManager, "_setup_player_info_hud_pd2", "CustomCrosshairsPD2_Setup", function(self)
-	local ok, err = pcall(function()
-		local hud = self:script(PlayerBase.PLAYER_INFO_HUD_PD2)
+    local ok, err = pcall(function()
+        local hud = self:script(PlayerBase.PLAYER_INFO_HUD_PD2)
 
-		CustomCrosshairs.parent = hud.panel
-		CustomCrosshairs:rebuild()
+        CustomCrosshairs.parent = hud.panel
+        CustomCrosshairs:rebuild()
 
-		self:add_updator("CustomCrosshairsPD2_Update", function()
-			CustomCrosshairs:refresh()
-		end)
-	end)
+        self:add_updator("CustomCrosshairsPD2_Update", function()
+            CustomCrosshairs:refresh()
+        end)
+    end)
 
-	if not ok then
-		log("[Dynamic Crosshairs] HUD setup failed: " .. tostring(err))
-	end
+    if not ok then
+        log("[Dynamic Crosshairs] Fallo al montar el HUD: " .. tostring(err))
+    end
 end)

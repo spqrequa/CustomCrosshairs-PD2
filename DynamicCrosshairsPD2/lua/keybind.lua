@@ -1,5 +1,5 @@
--- keybind.lua 
--- By default the bind is "F9"
+-- Dynamic Crosshairs by spqrequa.
+-- Runs when the library key (F9 by default) is pressed.
 
 dofile(ModPath .. "lua/core.lua")
 

@@ -1,71 +1,184 @@
 -- Dynamic Crosshairs by spqrequa.
--- Adds the options menu under Options > Mod Options.
+-- Draws the crosshair on the game HUD and decides when it is visible.
 
 dofile(ModPath .. "lua/core.lua")
 
--- The game itself (not only SuperBLT) can be set to Spanish.
-local function is_spanish()
-	local blt_language = BLT.Localization:get_language()
+local PANEL_NAME = "custom_crosshairs_pd2"
 
-	if blt_language and blt_language.language == "es" then
-		return true
+local GAP = 4 -- empty space between the center and each line
+
+-- Player states in which the player can fight.
+local VISIBLE_STATES = {
+	standard = true,
+	carry = true,
+	bipod = true,
+	player_turret = true,
+	tased = true,
+	bleed_out = true
+}
+
+local function should_show()
+	if not CustomCrosshairs.settings.enabled then
+		return false
 	end
 
-	return SystemInfo:language():key() == Idstring("spanish"):key()
+	local player_manager = managers.player
+
+	if not player_manager or not VISIBLE_STATES[player_manager:current_state()] then
+		return false
+	end
+
+	local unit = player_manager:player_unit()
+
+	if not alive(unit) then
+		return false
+	end
+
+	-- A weapon must be equipped.
+	if not alive(unit:inventory():equipped_unit()) then
+		return false
+	end
+
+	local state = unit:movement():current_state()
+
+	if not state then
+		return false
+	end
+
+	-- Hide while aiming down sights.
+	if state.in_steelsight and state:in_steelsight() then
+		return false
+	end
+
+	-- Hide while the weapon is put away: switching, melee, throwing,
+	-- interacting or deploying equipment.
+	local data = state._state_data or {}
+
+	if (state._changing_weapon and state:_changing_weapon())
+		or (state._is_meleeing and state:_is_meleeing())
+		or (state._interacting and state:_interacting())
+		or (state._is_throwing_grenade and state:_is_throwing_grenade())
+		or data.throwing_projectile
+		or data.projectile_expire_t
+		or state._use_item_expire_t then
+		return false
+	end
+
+	return true
 end
 
--- Load our texts. English first, so there is always a fallback.
-Hooks:Add("LocalizationManagerPostInit", "CustomCrosshairsPD2_Localization", function(loc)
-	loc:load_localization_file(CustomCrosshairs.mod_path .. "loc/english.json")
+-- The selected image (Kenney ones are tinted). The size slider scales it (8 = default).
+-- At the default, 256px images are drawn at half size and small ones at 1:1.
+local function create_image(parent, index)
+	local native = CustomCrosshairs:image_size(index)
+	local size = native * (native >= 128 and 0.5 or 1) * CustomCrosshairs.settings.size / 8
+	local panel = parent:panel({
+		name = PANEL_NAME,
+		w = size,
+		h = size,
+		layer = 0,
+		visible = false
+	})
 
-	if is_spanish() then
-		loc:load_localization_file(CustomCrosshairs.mod_path .. "loc/spanish.json")
+	panel:bitmap({
+		texture = CustomCrosshairs:texture(index),
+		color = CustomCrosshairs:tint(index),
+		w = size,
+		h = size
+	})
+
+	return panel
+end
+
+-- Draw the selected crosshair: an image, or the classic four lines.
+local function create_crosshair(parent)
+	local old = parent:child(PANEL_NAME)
+
+	if old then
+		parent:remove(old)
 	end
-end)
 
--- While the library is open, Esc closes it instead of opening the pause menu.
-local toggle_menu_state = MenuManager.toggle_menu_state
+	if CustomCrosshairs.settings.crosshair > 0 then
+		return create_image(parent, CustomCrosshairs.settings.crosshair)
+	end
 
-function MenuManager:toggle_menu_state(...)
-	if CustomCrosshairs.ui then
-		CustomCrosshairs:close_menu()
+	local length = CustomCrosshairs.settings.size
+	local thickness = CustomCrosshairs.settings.thickness
+	local color = Color(CustomCrosshairs:get_rgb())
+
+	local size = (GAP + length) * 2
+	local panel = parent:panel({
+		name = PANEL_NAME,
+		w = size,
+		h = size,
+		layer = 0,
+		visible = false
+	})
+	local middle = size / 2
+	local offset = middle - thickness / 2
+	local lines = {
+		{ x = offset, y = 0, w = thickness, h = length }, -- top
+		{ x = offset, y = middle + GAP, w = thickness, h = length }, -- bottom
+		{ x = 0, y = offset, w = length, h = thickness }, -- left
+		{ x = middle + GAP, y = offset, w = length, h = thickness } -- right
+	}
+
+	for _, line in ipairs(lines) do
+		line.color = color
+		panel:rect(line)
+	end
+
+	return panel
+end
+
+-- Cheap check: keeps the crosshair centered and shows or hides it.
+function CustomCrosshairs:refresh()
+	self:check_menu_state()
+
+	local panel = self.panel
+
+	if not panel or not alive(panel) then
 		return
 	end
 
-	return toggle_menu_state(self, ...)
+	local parent = panel:parent()
+
+	panel:set_center(parent:w() / 2, parent:h() / 2)
+	panel:set_visible(should_show())
 end
 
-Hooks:Add("MenuManagerInitialize", "CustomCrosshairsPD2_Menu", function()
-	-- F9 is the default key. It can be changed in Options > Mod Keybinds.
-	local bind = BLT.Keybinds and BLT.Keybinds:get_keybind("custom_crosshairs_pd2_menu")
-
-	if bind and not bind:HasKey() then
-		bind:SetKey("f9")
+-- Redraws the crosshair. Called only when the HUD is built or a setting changes.
+function CustomCrosshairs:rebuild()
+	-- There is no HUD in the main menu; the settings apply in the next heist.
+	if not self.parent or not alive(self.parent) then
+		return
 	end
 
-	MenuCallbackHandler.custom_crosshairs_pd2_library = function()
-		CustomCrosshairs:open_menu()
+	-- If anything fails, write it to the log instead of crashing the game.
+	local ok, err = pcall(function()
+		self.panel = create_crosshair(self.parent)
+		self:refresh()
+	end)
+
+	if not ok then
+		log("[Dynamic Crosshairs] Could not draw the crosshair: " .. tostring(err))
 	end
+end
 
-	-- Checkbox: its value is the text "on" or "off".
-	MenuCallbackHandler.custom_crosshairs_pd2_toggle = function(self, item)
-		CustomCrosshairs:change("enabled", item:value() == "on")
+-- Runs right after the game builds its in-game HUD.
+Hooks:PostHook(HUDManager, "_setup_player_info_hud_pd2", "CustomCrosshairsPD2_Setup", function(self)
+	local ok, err = pcall(function()
+		local hud = self:script(PlayerBase.PLAYER_INFO_HUD_PD2)
+
+		CustomCrosshairs.parent = hud.panel
+		CustomCrosshairs:rebuild()
+
+		self:add_updator("CustomCrosshairsPD2_Update", function()
+			CustomCrosshairs:refresh()
+		end)
+	end)
+
+	if not ok then
+		log("[Dynamic Crosshairs] HUD setup failed: " .. tostring(err))
 	end
-
-	-- Color list: its value is the position of the chosen color.
-	MenuCallbackHandler.custom_crosshairs_pd2_color = function(self, item)
-		CustomCrosshairs:change("color", item:value())
-	end
-
-	-- Sliders: all work the same way.
-	for _, key in ipairs({ "size", "thickness", "red", "green", "blue" }) do
-		MenuCallbackHandler["custom_crosshairs_pd2_" .. key] = function(self, item)
-			CustomCrosshairs:change(key, item:value())
-
-			-- Show the rounded number that was actually saved.
-			item:set_value(CustomCrosshairs.settings[key])
-		end
-	end
-
-	MenuHelper:LoadFromJsonFile(CustomCrosshairs.mod_path .. "menu/options.json", CustomCrosshairs, CustomCrosshairs.settings)
 end)
